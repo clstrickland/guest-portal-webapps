@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - Guest Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css">
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f5f5f5;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        form {
+            margin-top: 20px;
+        }
+
+        .button button {
+            width: 100%;
+            line-height: 100%;
+        }
+
+        td, th {
+            border: 1px solid #cccccc;
+            padding: 8px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #dddddd;
+        }
+
+        td.oneline {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    {{if .ShowNavbar}}
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/management">
+                <i class="fas fa-wifi me-2"></i>
+                Guest Management
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
+                aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNavDropdown">
+                <ul class="navbar-nav">
+                    <li class="nav-item {{if eq .ActiveNav "clients"}}active{{end}}">
+                        <a class="nav-link" href="/management/clients">
+                            <i class="fas fa-users me-1"></i>Clients
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown {{if eq .ActiveNav "voucher"}}active{{end}}">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink" role="button"
+                            data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ticket-alt me-1"></i>Voucher
+                        </a>
+                        <div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
+                            <a class="dropdown-item" href="/management/voucher/generate">
+                                <i class="fas fa-plus me-1"></i>Generate
+                            </a>
+                            <a class="dropdown-item" href="/management/voucher/manage">
+                                <i class="fas fa-list me-1"></i>View
+                            </a>
+                        </div>
+                    </li>
+                    <li class="nav-item {{if eq .ActiveNav "invite"}}active{{end}}">
+                        <a class="nav-link" href="/management/invite">
+                            <i class="fas fa-user-plus me-1"></i>Invite Manager
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/oidc/logout">
+                            <i class="fas fa-sign-out-alt me-1"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    {{end}}
+
+    {{if .Error}}
+    <script>
+        $(document).ready(function () {
+            $('#errorModal').modal('show');
+        });
+    </script>
+
+    <!-- Error Modal -->
+    <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="errorModalLabel">Error</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>{{.Error}}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    {{if .Success}}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{.Success}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {{end}}
+
+    {{if .Warning}}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        {{.Warning}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {{end}}
+
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-plus me-2"></i>
+                            Generate New Voucher Code
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form action="/management/generateCode" method="post" id="generateCode">
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="expiration" class="form-label">Expiration</label>
+                                <input type="datetime-local" class="form-control" id="expiration" name="expiration">
+                            </div>
+                            <div class="mb-3">
+                                <label for="duration" class="form-label">Duration (seconds)</label>
+                                <input type="number" class="form-control" id="duration" min="0" name="duration">
+                            </div>
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Quantity</label>
+                                <input type="number" class="form-control" id="quantity" name="quantity" min="0" value="1">
+                            </div>
+
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-plus me-2"></i>Generate Voucher
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Code Modal -->
+    <div class="modal fade" id="codeModal" tabindex="-1" role="dialog" aria-labelledby="codeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="codeModalLabel">
+                        <i class="fas fa-ticket-alt me-2"></i>Generated Voucher Codes
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Success!</strong> The following voucher codes have been generated:
+                    </div>
+                    <div id="codeList" class="row g-3"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" onclick="copyAllCodesFormatted()">
+                        <i class="fas fa-copy me-1"></i>Copy All (Formatted)
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="copyAllCodes()">
+                        <i class="fas fa-copy me-1"></i>Copy All (Plain)
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('generateCode');
+        form.addEventListener('submit', function (event) {
+            // prevent the form from being submitted the traditional way
+            event.preventDefault();
+
+            // get the form data as an object
+            const formData = new FormData(form);
+
+            // use the fetch function to submit the form
+            fetch('/management/generateCode', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                // Check if response is 401 (Unauthorized)
+                if (response.status === 401) {
+                    return response.json().then(data => {
+                        throw new Error('AUTH_REQUIRED');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                // do something with the response data here
+                console.log(data);
+                if (data.success) {
+                    form.reset();
+
+                    document.getElementById('codeList').innerHTML = '';
+
+                    data.codes.forEach((code, index) => {
+                        // Format code with delimiters (####-###-###)
+                        const formattedCode = formatVoucherCode(code);
+                        
+                        const col = document.createElement('div');
+                        col.className = 'col-md-6 col-lg-4';
+                        col.innerHTML = `
+                            <div class="card border-success">
+                                <div class="card-body text-center">
+                                    <h5 class="card-title text-success mb-2">
+                                        <i class="fas fa-ticket-alt me-1"></i>Code ${index + 1}
+                                    </h5>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control text-center fw-bold" 
+                                               value="${formattedCode}" readonly 
+                                               style="font-size: 1.1rem; letter-spacing: 1px;">
+                                        <button class="btn btn-outline-success" type="button" 
+                                                onclick="copyToClipboard(this)">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        document.getElementById('codeList').appendChild(col);
+                    });
+
+                    // Show modal
+                    new bootstrap.Modal(document.getElementById('codeModal')).show();
+                } else {
+                    alert('Error generating code: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                
+                // Check if this is an authentication error
+                if (error.message === 'AUTH_REQUIRED') {
+                    // Save form data to browser storage
+                    saveFormToStorage();
+                    
+                    // Show session expired popup
+                    showSessionExpiredPopup();
+                    return;
+                }
+                
+                alert('Error generating code');
+            });
+        });
+        
+        // Save form data to browser storage
+        function saveFormToStorage() {
+            const formData = {
+                description: document.getElementById('description').value,
+                expiration: document.getElementById('expiration').value,
+                duration: document.getElementById('duration').value,
+                quantity: document.getElementById('quantity').value
+            };
+            localStorage.setItem('voucherFormData', JSON.stringify(formData));
+        }
+        
+        // Restore form data from browser storage
+        function restoreFormFromStorage() {
+            const savedData = localStorage.getItem('voucherFormData');
+            if (savedData) {
+                try {
+                    const formData = JSON.parse(savedData);
+                    
+                    if (formData.description) document.getElementById('description').value = formData.description;
+                    if (formData.expiration) document.getElementById('expiration').value = formData.expiration;
+                    if (formData.duration) document.getElementById('duration').value = formData.duration;
+                    if (formData.quantity) document.getElementById('quantity').value = formData.quantity;
+                    
+                    // Clear storage
+                    localStorage.removeItem('voucherFormData');
+                    
+                    // Show success message
+                    showFormRestoredMessage();
+                } catch (e) {
+                    console.error('Failed to restore form data:', e);
+                }
+            }
+        }
+        
+        // Show session expired popup
+        function showSessionExpiredPopup() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.innerHTML = '<div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fas fa-exclamation-triangle text-warning me-2"></i>Session Expired</h5></div><div class="modal-body"><p>Your session has expired. Please log in again to continue.</p><p class="text-muted small">Your form data has been saved and will be restored after login.</p></div><div class="modal-footer"><button type="button" class="btn btn-primary" onclick="redirectToLogin()"><i class="fas fa-sign-in-alt me-2"></i>Log In</button></div></div></div>';
+            document.body.appendChild(modal);
+            new bootstrap.Modal(modal).show();
+        }
+        
+        // Redirect to OIDC authentication with resume parameter
+        function redirectToLogin() {
+            const currentURL = new URL(window.location.href);
+            currentURL.searchParams.set('resume', 'true');
+            window.location.href = '/oidc/authenticate?next=' + encodeURIComponent(currentURL.toString());
+        }
+        
+        // Show form restored message
+        function showFormRestoredMessage() {
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-info alert-dismissible fade show';
+            alert.innerHTML = '<i class="fas fa-info-circle me-2"></i><strong>Login successful!</strong> Your session has been resumed.<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+            document.querySelector('.container').insertBefore(alert, document.getElementById('generateCode'));
+        }
+        
+        // Format voucher code with delimiters (####-###-###)
+        function formatVoucherCode(code) {
+            const codeStr = code.toString();
+            if (codeStr.length >= 10) {
+                return codeStr.slice(0, 4) + '-' + codeStr.slice(4, 7) + '-' + codeStr.slice(7, 10);
+            } else if (codeStr.length >= 7) {
+                return codeStr.slice(0, 4) + '-' + codeStr.slice(4, 7);
+            } else if (codeStr.length >= 4) {
+                return codeStr.slice(0, 4) + '-' + codeStr.slice(4);
+            }
+            return codeStr;
+        }
+        
+        // Copy individual code to clipboard
+        function copyToClipboard(button) {
+            const input = button.parentElement.querySelector('input');
+            const code = input.value;
+            
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check"></i>';
+                button.classList.remove('btn-outline-success');
+                button.classList.add('btn-success');
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.classList.remove('btn-success');
+                    button.classList.add('btn-outline-success');
+                }, 2000);
+            }).catch((err) => {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+        
+        // Copy all codes to clipboard (plain format)
+        function copyAllCodes() {
+            const inputs = document.querySelectorAll('#codeList input');
+            const codes = Array.from(inputs).map(input => input.value).join('\n');
+            
+            navigator.clipboard.writeText(codes).then(() => {
+                const copyBtn = document.querySelector('button[onclick="copyAllCodes()"]');
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check me-1"></i>Copied!';
+                copyBtn.classList.remove('btn-primary');
+                copyBtn.classList.add('btn-success');
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                    copyBtn.classList.remove('btn-success');
+                    copyBtn.classList.add('btn-primary');
+                }, 2000);
+            }).catch((err) => {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+        
+        // Copy all codes to clipboard (formatted with delimiters)
+        function copyAllCodesFormatted() {
+            const inputs = document.querySelectorAll('#codeList input');
+            const codes = Array.from(inputs).map(input => input.value).join('\n');
+            
+            navigator.clipboard.writeText(codes).then(() => {
+                const copyBtn = document.querySelector('button[onclick="copyAllCodesFormatted()"]');
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check me-1"></i>Copied!';
+                copyBtn.classList.remove('btn-success');
+                copyBtn.classList.add('btn-secondary');
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                    copyBtn.classList.remove('btn-secondary');
+                    copyBtn.classList.add('btn-success');
+                }, 2000);
+            }).catch((err) => {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+        
+        // Check for resume parameter and restore form data
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('resume') === 'true') {
+                restoreFormFromStorage();
+            }
+        });
+    </script>
+</body>
+</html> 

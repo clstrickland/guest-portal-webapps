@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - Guest Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css">
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f5f5f5;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        form {
+            margin-top: 20px;
+        }
+
+        .button button {
+            width: 100%;
+            line-height: 100%;
+        }
+
+        td, th {
+            border: 1px solid #cccccc;
+            padding: 8px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #dddddd;
+        }
+
+        td.oneline {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    {{if .ShowNavbar}}
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/management">
+                <i class="fas fa-wifi me-2"></i>
+                Guest Management
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
+                aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNavDropdown">
+                <ul class="navbar-nav">
+                    <li class="nav-item {{if eq .ActiveNav "clients"}}active{{end}}">
+                        <a class="nav-link" href="/management/clients">
+                            <i class="fas fa-users me-1"></i>Clients
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown {{if eq .ActiveNav "voucher"}}active{{end}}">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink" role="button"
+                            data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ticket-alt me-1"></i>Voucher
+                        </a>
+                        <div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
+                            <a class="dropdown-item" href="/management/voucher/generate">
+                                <i class="fas fa-plus me-1"></i>Generate
+                            </a>
+                            <a class="dropdown-item" href="/management/voucher/manage">
+                                <i class="fas fa-list me-1"></i>View
+                            </a>
+                        </div>
+                    </li>
+                    <li class="nav-item {{if eq .ActiveNav "invite"}}active{{end}}">
+                        <a class="nav-link" href="/management/invite">
+                            <i class="fas fa-user-plus me-1"></i>Invite Manager
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/oidc/logout">
+                            <i class="fas fa-sign-out-alt me-1"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    {{end}}
+
+    {{if .Error}}
+    <script>
+        $(document).ready(function () {
+            $('#errorModal').modal('show');
+        });
+    </script>
+
+    <!-- Error Modal -->
+    <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="errorModalLabel">Error</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>{{.Error}}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    {{if .Success}}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{.Success}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {{end}}
+
+    {{if .Warning}}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        {{.Warning}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {{end}}
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-ticket-alt me-2"></i>
+                            Voucher Management
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Invalidate Modal -->
+                        <div class="modal fade" id="invalidateModal" tabindex="-1" role="dialog"
+                            aria-labelledby="invalidateModalLabel" aria-hidden="true">
+                            <div class="modal-dialog" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="invalidateModalLabel">
+                                            <i class="fas fa-ban me-2"></i>Invalidate Voucher
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body" id="modal-body-invalidate">
+                                        Are you sure you want to invalidate this voucher?
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="button" class="btn btn-danger" id="invalidateButton">
+                                            <i class="fas fa-ban me-1"></i>Invalidate
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+        <table class="table table-responsive" id="voucher-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Duration</th>
+                    <th>Expiration</th>
+                    <th>Created By</th>
+                    <th>Valid</th>
+                    <th>Expired</th>
+                    <th>Activated</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{if .Vouchers}}
+                    {{range .Vouchers}}
+                        <tr id="voucher-row-{{.ID}}">
+                            <td class="oneline">{{.ID}}</td>
+                            <td>{{.Description}}</td>
+                            <td>{{if .Duration}}{{.Duration}}s{{else}}-{{end}}</td>
+                            <td>{{if .Expiration}}{{.Expiration.Format "2006-01-02 3:04:05 PM"}}{{else}}-{{end}}</td>
+                            <td>{{.CreatedBy}}</td>
+                            <td>{{if .Valid}}Yes{{else}}No{{end}}</td>
+                            <td>{{if .Expired}}Yes{{else}}No{{end}}</td>
+                            <td>{{if .Activated}}{{.Activated.Format "2006-01-02 3:04:05 PM"}}{{else}}-{{end}}</td>
+                            <td class="button">
+                                {{if .Valid}}
+                                <button type="button" class="btn btn-warning invalidateButton" 
+                                    data-voucher-id="{{.ID}}" data-voucher-code="{{.ID}}"
+                                    data-toggle="modal" data-target="#invalidateModal">Invalidate</button>
+                                {{else}}
+                                <span class="text-muted">Already invalid</span>
+                                {{end}}
+                            </td>
+                        </tr>
+                    {{end}}
+                {{end}}
+                                    </tbody>
+                    </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#voucher-table').DataTable();
+        });
+
+        document.getElementById("invalidateButton").addEventListener('click', function () {
+            var voucherId = this.dataset.voucherId;
+            
+            // Send invalidate request
+            fetch('/management/invalidateCode', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: 'voucher_id=' + encodeURIComponent(voucherId)
+            })
+            .then(response => {
+                // Check if response is 401 (Unauthorized)
+                if (response.status === 401) {
+                    return response.json().then(data => {
+                        throw new Error('AUTH_REQUIRED');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    $('#invalidateModal').modal('hide');
+                    // Update the row to show as invalid
+                    var row = document.getElementById('voucher-row-' + voucherId);
+                    var validCell = row.cells[5];
+                    var actionsCell = row.cells[8];
+                    validCell.textContent = 'No';
+                    actionsCell.innerHTML = '<span class="text-muted">Already invalid</span>';
+                } else {
+                    alert('Error invalidating voucher: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                
+                // Check if this is an authentication error
+                if (error.message === 'AUTH_REQUIRED') {
+                    // Show session expired popup
+                    showSessionExpiredPopup();
+                    return;
+                }
+                
+                alert('Error invalidating voucher');
+            });
+        });
+
+        // Handle invalidate button clicks
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('invalidateButton')) {
+                var voucherId = e.target.dataset.voucherId;
+                var voucherCode = e.target.dataset.voucherCode;
+                document.getElementById('modal-body-invalidate').innerHTML = 'Are you sure you want to invalidate voucher code ' + voucherCode + '?';
+                document.getElementById("invalidateButton").dataset.voucherId = voucherId;
+                new bootstrap.Modal(document.getElementById('invalidateModal')).show();
+            }
+        });
+        
+        // Show session expired popup
+        function showSessionExpiredPopup() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.innerHTML = '<div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fas fa-exclamation-triangle text-warning me-2"></i>Session Expired</h5></div><div class="modal-body"><p>Your session has expired. Please log in again to continue.</p></div><div class="modal-footer"><button type="button" class="btn btn-primary" onclick="redirectToLogin()"><i class="fas fa-sign-in-alt me-2"></i>Log In</button></div></div></div>';
+            document.body.appendChild(modal);
+            new bootstrap.Modal(modal).show();
+        }
+        
+        // Redirect to OIDC authentication
+        function redirectToLogin() {
+            const currentURL = new URL(window.location.href);
+            window.location.href = '/oidc/authenticate?next=' + encodeURIComponent(currentURL.toString());
+        }
+    </script>
+</body>
+</html> 

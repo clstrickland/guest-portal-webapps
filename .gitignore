@@ -1,0 +1,74 @@
+# Go / build artifacts
+bin/
+pkg/
+vendor/
+__debug_bin
+*.exe
+*.test
+*.out
+*.o
+
+# Application binaries (common names used in this repo)
+combined-webapp
+combined-webapp.exe
+combined-portal
+combined-portal.exe
+
+# Database / data
+*.db
+combined_portal.db
+data/
+db/
+
+# Environment / secrets
+.env
+.env.*
+.env.backup
+.env.local
+.env.production
+.env.*.local
+
+# Logs and tmp
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+*.pid
+
+# Coverage and test artifacts
+coverage.out
+*.coverprofile
+*.prof
+
+# IDE / editor
+.vscode/
+.idea/
+*.suo
+*.user
+*.rsuser
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker / container artifacts (but keep Dockerfile / docker-compose.yml tracked)
+docker-compose.*.yml
+docker-compose.yml
+*.tar
+*.tgz
+
+# Certificates / keys
+*.pem
+*.key
+*.crt
+*.p12
+
+# Misc
+secrets/
+*.secret
+*.bak
+*.old
